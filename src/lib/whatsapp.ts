@@ -150,12 +150,11 @@ export async function loadMaytapiConfigFromSheet(): Promise<MaytapiConfig | null
 }
 
 export async function getEffectiveMaytapiConfig(): Promise<MaytapiConfig> {
-    const local = loadMaytapiConfig();
-    if (local.enabled && local.productId.trim() && local.phoneId.trim() && local.token.trim()) {
-        return local;
-    }
     const remote = await loadMaytapiConfigFromSheet();
-    return remote || local;
+    if (remote) {
+        return remote;
+    }
+    return loadMaytapiConfig();
 }
 
 export function normalizeWhatsAppNumber(raw: string): string {
