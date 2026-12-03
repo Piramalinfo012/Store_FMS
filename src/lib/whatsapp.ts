@@ -338,8 +338,7 @@ export async function sendIndentWhatsAppNotifications(params: {
         return { sent: 0, failed: 0, skipped: true };
     }
 
-    const recipients =
-        params.indentType === 'Purchase' ? config.purchaseRecipients : config.storeOutRecipients;
+    const recipients = config.storeOutRecipients;
 
     const itemLines = params.products
         .map(
@@ -350,20 +349,22 @@ export async function sendIndentWhatsAppNotifications(params: {
 
     const title =
         params.indentType === 'Purchase'
-            ? '🛒 *New Purchase Indent Raised*'
+            ? '🛒 *New Purchase Indent Approval Request*'
             : '📦 *New Store Out Approval Request*';
 
+    const approvalPath =
+        params.indentType === 'Purchase' ? '/approve-indent' : '/store-out-approval';
+
     const approvalLink =
-        params.indentType === 'Store Out' && typeof window !== 'undefined'
-            ? `${window.location.origin}/store-out-approval?indent=${encodeURIComponent(params.indentNumber)}`
+        typeof window !== 'undefined'
+            ? `${window.location.origin}${approvalPath}?indent=${encodeURIComponent(params.indentNumber)}`
             : '';
 
-    const actionHint =
-        params.indentType === 'Purchase'
-            ? 'Please review in *Approve Indent*.'
-            : approvalLink
-              ? `Please review & approve here:\n${approvalLink}`
-              : 'Please review in *Store Out Approval*.';
+    const actionHint = approvalLink
+        ? `Please review & approve here:\n${approvalLink}`
+        : params.indentType === 'Purchase'
+          ? 'Please review in *Approve Indent*.'
+          : 'Please review in *Store Out Approval*.';
 
     const message = [
         title,

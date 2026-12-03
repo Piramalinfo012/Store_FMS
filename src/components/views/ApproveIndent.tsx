@@ -1,6 +1,7 @@
 import { type ColumnDef, type Row } from '@tanstack/react-table';
 import DataTable from '../element/DataTable';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSheets } from '@/context/SheetsContext';
 import { DownloadOutlined } from "@ant-design/icons";
 
@@ -73,6 +74,20 @@ export default () => {
     const [editingRow, setEditingRow] = useState<string | null>(null);
     const [editValues, setEditValues] = useState<Partial<HistoryData>>({});
     const [loading, setLoading] = useState(false);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    useEffect(() => {
+        const targetIndent = searchParams.get('indent')?.trim();
+        if (!targetIndent || tableData.length === 0) return;
+        const matched = tableData.find(
+            (row) => row.indentNo.toLowerCase() === targetIndent.toLowerCase()
+        );
+        if (matched) {
+            setSelectedIndent(matched);
+            setOpenDialog(true);
+            setSearchParams({}, { replace: true });
+        }
+    }, [tableData, searchParams, setSearchParams]);
 
     // Fetching table data
     useEffect(() => {
