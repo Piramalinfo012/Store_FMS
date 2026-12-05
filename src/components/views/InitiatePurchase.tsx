@@ -207,7 +207,7 @@ export default () => {
         quantity: z.coerce.number().gt(0, 'Quantity must be greater than 0'),
         price: z.coerce.number().gt(0, 'Price must be greater than 0'),
         remark: z.string().optional(),
-        billAttachment: z.instanceof(File).optional(),
+        billAttachment: z.array(z.instanceof(File)).optional(),
     });
 
     const form = useForm<z.infer<typeof schema>>({
@@ -325,11 +325,15 @@ export default () => {
         try {
             const now = new Date().toISOString();
             let poCopyUrl = '';
-            if (values.billAttachment) {
-                poCopyUrl = await uploadFile(
-                    values.billAttachment,
-                    import.meta.env.VITE_BILL_PHOTO_FOLDER || import.meta.env.VITE_PURCHASE_ORDERS_FOLDER || 'bill-attachments'
+            if (values.billAttachment && values.billAttachment.length > 0) {
+                const folderId =
+                    import.meta.env.VITE_BILL_PHOTO_FOLDER ||
+                    import.meta.env.VITE_PURCHASE_ORDERS_FOLDER ||
+                    'bill-attachments';
+                const uploadedUrls = await Promise.all(
+                    values.billAttachment.map((file) => uploadFile(file, folderId))
                 );
+                poCopyUrl = uploadedUrls.join(', ');
             }
 
             // 1 & 2. Insert into INICIATE and update INDENT in parallel to halve submit time
@@ -621,15 +625,48 @@ export default () => {
                                         name="billAttachment"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Bill/PO Attachment (Optional)</FormLabel>
+                                                <FormLabel>Bill/PO Attachments (Optional, Multiple)</FormLabel>
                                                 <FormControl>
                                                     <Input
                                                         type="file"
-                                                        onChange={(e) =>
-                                                            field.onChange(e.target.files?.[0])
-                                                        }
+                                                        multiple
+                                                        onChange={(e) => {
+                                                            const picked = Array.from(e.target.files || []);
+                                                            if (picked.length === 0) return;
+                                                            const existing = field.value || [];
+                                                            field.onChange([...existing, ...picked]);
+                                                            e.target.value = '';
+                                                        }}
                                                     />
                                                 </FormControl>
+                                                {field.value && field.value.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1.5 pt-1">
+                                                        {field.value.map((file, idx) => (
+                                                            <span
+                                                                key={`${file.name}-${idx}`}
+                                                                className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-0.5 text-xs"
+                                                            >
+                                                                <span className="max-w-[180px] truncate">
+                                                                    {file.name}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="text-muted-foreground hover:text-destructive font-bold px-0.5"
+                                                                    onClick={() =>
+                                                                        field.onChange(
+                                                                            field.value?.filter(
+                                                                                (_, i) => i !== idx
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                    aria-label={`Remove ${file.name}`}
+                                                                >
+                                                                    ×
+                                                                </button>
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </FormItem>
                                         )}
                                     />
